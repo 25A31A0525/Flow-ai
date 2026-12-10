@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — FIXFLOW AI</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card animate-fade-up">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
+        <a href="{{ url_for('index') }}" class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">FIXFLOW AI</span>
+            <span class="brand-tagline" data-i18n="brand_tagline">Detect. Analyse. Assign. Resolve.</span>
+          </div>
+        </a>
+
+        <div class="lang-toggle">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="te">తెలుగు</button>
+        </div>
+      </div>
+
+      <h1 style="margin:0 0 6px;font-size:1.45rem;" data-i18n="register_title">Create Citizen Account</h1>
+      <p style="margin:0 0 20px;color:var(--text-secondary);font-size:0.9rem;" data-i18n="register_sub">
+        Register to submit infrastructure complaints and track resolution.
+      </p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="fullName" data-i18n="label_fullname">Full Name</label>
+          <input class="form-control" type="text" id="fullName" name="full_name" value="{{ form_data.get('full_name', '') }}" minlength="2" maxlength="80" placeholder="e.g., Ananya Sharma" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regEmail" data-i18n="label_email">Email Address</label>
+          <input class="form-control" type="email" id="regEmail" name="email" value="{{ form_data.get('email', '') }}" placeholder="ananya@example.com" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regPhone" data-i18n="label_phone">Mobile Number (Required for OTP Verification)</label>
+          <input class="form-control" type="tel" id="regPhone" name="phone" value="{{ form_data.get('phone', '') }}" placeholder="+91 98765 43210" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regDob">Date of Birth (18+ Eligibility Check)</label>
+          <input class="form-control" type="date" id="regDob" name="date_of_birth" value="{{ form_data.get('date_of_birth', '') }}" required />
+          <div class="form-hint" style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">
+            Only citizens aged 18+ may register. Date of birth validates declared eligibility rules and does not independently verify physical age. No Aadhaar or ID documents are collected.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regPassword" data-i18n="label_password">Password</label>
+          <input class="form-control" type="password" id="regPassword" name="password" minlength="8" placeholder="Minimum 8 characters" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regConfirm" data-i18n="label_confirm_password">Confirm Password</label>
+          <input class="form-control" type="password" id="regConfirm" name="confirm_password" minlength="8" placeholder="Re-enter password" required />
+        </div>
+
+        <div class="form-group" style="background:rgba(10,20,40,0.65);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;">
+          {% if captcha_config and captcha_config.mode == 'turnstile' %}
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            <div class="cf-turnstile" data-sitekey="{{ captcha_config.site_key }}"></div>
+          {% elif captcha_config and captcha_config.mode == 'recaptcha' %}
+            <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+            <div class="g-recaptcha" data-sitekey="{{ captcha_config.site_key }}"></div>
+          {% elif captcha_config and captcha_config.mode == 'hcaptcha' %}
+            <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+            <div class="h-captcha" data-sitekey="{{ captcha_config.site_key }}"></div>
+          {% else %}
+            <label class="form-label" for="regCaptchaAnswer" style="color:var(--cyan-400);">{{ captcha_question or 'CAPTCHA Security Check' }}</label>
+            <input class="form-control" type="text" id="regCaptchaAnswer" name="captcha_answer" inputmode="numeric" placeholder="Enter exact numeric answer" required />
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="btn_create_account">Register &amp; Send OTP</button>
+      </form>
+
+      <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;color:var(--text-secondary);">
+        <a href="{{ url_for('index') }}" data-i18n="nav_home">Home</a>
+        <a href="{{ url_for('login') }}" data-i18n="nav_login">Already have an account? Login</a>
+      </div>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIXFLOW AI — Detect. Analyse. Assign. Resolve.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Landing Top Navigation -->
+  <header class="landing-nav">
+    <div class="landing-container landing-nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FIXFLOW AI</span>
+          <span class="brand-tagline" data-i18n="brand_tagline">Detect. Analyse. Assign. Resolve.</span>
+        </div>
+      </a>
+
+      <nav class="landing-links">
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#how-it-works" data-i18n="nav_how_it_works">How It Works</a>
+        <a href="{{ url_for('live_map') }}" data-i18n="nav_map">Live Problem Map</a>
+        <a href="{{ url_for('tracking') }}" data-i18n="nav_track">Track Complaint</a>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="lang-toggle" role="group" aria-label="Language toggle">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="te">తెలుగు</button>
+        </div>
+
+        {% if user %}
+          <a href="{{ url_for('admin_dashboard' if user.role == 'admin' else 'dashboard') }}" class="btn btn-primary btn-sm">
+            {{ 'Admin Console' if user.role == 'admin' else 'Dashboard' }}
+          </a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm" data-i18n="nav_login">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm" data-i18n="nav_register">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="landing-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" style="margin-top:20px;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="alert-close" aria-label="Close">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="hero-grid">
+        <div class="animate-fade-up">
+          <div class="hero-eyebrow">
+            <span class="ai-dot {{ '' if gemini_configured else 'fallback' }}"></span>
+            <span data-i18n="hero_badge">AI-Powered Civic Infrastructure Triage</span>
+          </div>
+          <h1 class="hero-title">
+            <span data-i18n="hero_title_1">Smarter Public Issue Resolution.</span><br />
+            <span class="gradient-text" data-i18n="hero_title_2">Detect. Analyse. Assign. Resolve.</span>
+          </h1>
+          <p class="hero-desc" data-i18n="hero_desc">
+            FIXFLOW AI empowers citizens to report potholes, garbage overflow, broken streetlights, water leaks, and drainage issues—using AI triage to estimate severity, explain reasoning, and route complaints to the right municipal department.
+          </p>
+
+          <div class="hero-ctas">
+            <a href="{{ url_for('submit_complaint') if user else url_for('register') }}" class="btn btn-primary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-i18n="hero_cta_report">Report an Issue</span>
+            </a>
+            <a href="{{ url_for('tracking') }}" class="btn btn-secondary btn-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span data-i18n="hero_cta_track">Track Complaint ID</span>
+            </a>
+            <a href="{{ url_for('login', mode='admin') }}" class="btn btn-outline btn-lg" data-i18n="hero_cta_admin">Admin Analytics</a>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <span class="ai-pill">
+              <span class="ai-dot {{ '' if gemini_configured else 'fallback' }}"></span>
+              {% if gemini_configured %}
+                <span data-i18n="ai_ready">Gemini AI Ready</span>
+              {% else %}
+                <span data-i18n="ai_fallback">Rule-Based Fallback Mode</span>
+              {% endif %}
+            </span>
+            <span style="font-size:0.82rem;color:var(--text-muted);">
+              Local SQLite Storage • Simulated Department Routing (Hackathon Demo)
+            </span>
+          </div>
+        </div>
+
+        <!-- Hero Visual Panel (Real SQLite counts) -->
+        <div class="hero-panel animate-fade-up">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+            <div>
+              <div style="font-size:0.75rem;color:var(--cyan-400);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Live Platform Snapshot</div>
+              <div style="font-size:1.05rem;font-weight:700;color:#fff;">SQLite Operations Feed</div>
+            </div>
+            <span class="badge badge-demo">Includes Demo Data</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;">
+            <div style="background:rgba(10,20,40,0.85);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="font-size:0.76rem;color:var(--text-secondary);">Total Logged</div>
+              <div style="font-size:1.6rem;font-weight:800;color:#fff;">{{ analytics.total }}</div>
+            </div>
+            <div style="background:rgba(10,20,40,0.85);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="font-size:0.76rem;color:var(--text-secondary);">Resolved</div>
+              <div style="font-size:1.6rem;font-weight:800;color:var(--emerald-400);">{{ analytics.resolved }}</div>
+            </div>
+            <div style="background:rgba(10,20,40,0.85);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="font-size:0.76rem;color:var(--text-secondary);">Active / Pending</div>
+              <div style="font-size:1.6rem;font-weight:800;color:var(--amber-400);">{{ analytics.pending + analytics.in_progress }}</div>
+            </div>
+            <div style="background:rgba(10,20,40,0.85);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+              <div style="font-size:0.76rem;color:var(--text-secondary);">High / Critical</div>
+              <div style="font-size:1.6rem;font-weight:800;color:var(--rose-400);">{{ analytics.high_priority }}</div>
+            </div>
+          </div>
+
+          <div style="background:rgba(10,20,40,0.85);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+            <div style="font-size:0.78rem;font-weight:700;color:#cbd5e1;margin-bottom:10px;">Central Category &amp; Department Mapping</div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:0.8rem;color:var(--text-secondary);">
+              <div style="display:flex;justify-content:space-between;"><span>Pothole / Road Damage</span><span style="color:var(--blue-400);">→ Roads Department</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Garbage Overflow</span><span style="color:var(--cyan-400);">→ Sanitation Department</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Water Leakage / Supply</span><span style="color:var(--blue-400);">→ Water Supply Department</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Streetlight Failure</span><span style="color:var(--amber-400);">→ Electrical Department</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Drainage Blockage</span><span style="color:var(--emerald-400);">→ Drainage Department</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="section-block">
+      <div class="section-header">
+        <h2 data-i18n="features_title">Built for Rapid Civic Response</h2>
+        <p data-i18n="features_sub">End-to-end complaint lifecycle from citizen capture to data-driven municipal resolution.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="card card-hover">
+          <div class="feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f1_title">AI Complaint &amp; Vision Analysis</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f1_desc">Analyses descriptions and uploaded photos via Google Gemini on the backend, with a transparent rule-based fallback when offline.</p>
+        </div>
+
+        <div class="card card-hover">
+          <div class="feature-icon" style="color:var(--orange-400);background:rgba(251,146,60,0.14);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f2_title">Severity Estimation</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f2_desc">Automatically classifies urgency into Low, Medium, High, or Critical with clear, explainable reasoning.</p>
+        </div>
+
+        <div class="card card-hover">
+          <div class="feature-icon" style="color:var(--cyan-400);background:rgba(6,182,212,0.14);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f3_title">Smart Department Routing</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f3_desc">Maps potholes, sanitation, water supply, electrical, and drainage complaints directly to the recommended department.</p>
+        </div>
+
+        <div class="card card-hover">
+          <div class="feature-icon" style="color:var(--emerald-400);background:rgba(16,185,129,0.14);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f4_title">Live Complaint Tracking</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f4_desc">Every report gets a unique FXF tracking ID with a 5-stage progress stepper and full audit history.</p>
+        </div>
+
+        <div class="card card-hover">
+          <div class="feature-icon" style="color:var(--indigo-400);background:rgba(129,140,248,0.14);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f5_title">Admin Analytics Console</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f5_desc">Real-time SQLite charts for category, status, severity distribution, and department resolution rates.</p>
+        </div>
+
+        <div class="card card-hover">
+          <div class="feature-icon" style="color:var(--amber-400);background:rgba(245,158,11,0.14);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;" data-i18n="f6_title">English &amp; Telugu Support</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="f6_desc">Instant bilingual interface toggle so citizens can report and track civic issues comfortably.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section-block">
+      <div class="section-header">
+        <h2 data-i18n="how_title">How FIXFLOW AI Works</h2>
+        <p data-i18n="how_sub">Four automated stages turn raw citizen reports into accountable civic action.</p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="card">
+          <div class="step-num">01 • STEP ONE</div>
+          <h3 style="margin:0 0 8px;font-size:1.15rem;" data-i18n="step1_title">Detect</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step1_desc">Citizens submit issue details, location, category, and optional photo evidence.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">02 • STEP TWO</div>
+          <h3 style="margin:0 0 8px;font-size:1.15rem;" data-i18n="step2_title">Analyse</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step2_desc">Backend AI evaluates text &amp; image to detect category, severity, and next steps.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">03 • STEP THREE</div>
+          <h3 style="margin:0 0 8px;font-size:1.15rem;" data-i18n="step3_title">Assign</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step3_desc">System recommends the responsible civic department for streamlined triage.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">04 • STEP FOUR</div>
+          <h3 style="margin:0 0 8px;font-size:1.15rem;" data-i18n="step4_title">Resolve</h3>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;" data-i18n="step4_desc">Admins update status, add resolution notes, and citizens track progress live.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top:1px solid var(--border-subtle);padding:26px 24px;margin-top:32px;text-align:center;color:var(--text-muted);font-size:0.84rem;">
+    FIXFLOW AI — Detect. Analyse. Assign. Resolve. • Hackathon Prototype (Department assignments are simulated locally; no external municipal systems are connected.)
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — FIXFLOW AI</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="appSidebar" class="sidebar">
+      <a href="{{ url_for('index') }}" class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FIXFLOW AI</span>
+          <span class="brand-tagline" data-i18n="brand_tagline">Detect. Analyse. Assign. Resolve.</span>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label" data-i18n="nav_menu_admin">Administration</div>
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-link active">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span data-i18n="nav_admin">Admin Console</span>
+        </a>
+        <a href="{{ url_for('tracking') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="nav_track">Track Complaint</span>
+        </a>
+        <a href="{{ url_for('live_map') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span data-i18n="nav_map">Live Problem Map</span>
+        </a>
+        <div class="nav-section-label" data-i18n="nav_menu_citizen">Citizen Portal</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span data-i18n="nav_dashboard">Citizen Dashboard</span>
+        </a>
+        <a href="{{ url_for('submit_complaint') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="nav_submit">Submit Complaint</span>
+        </a>
+        <a href="{{ url_for('index') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span data-i18n="nav_home">Home</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar">{{ user.full_name[0]|upper }}</div>
+          <div class="user-meta">
+            <div class="user-name">{{ user.full_name }}</div>
+            <div class="user-role">{{ user.role }}</div>
+          </div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm" style="width:100%;" data-i18n="nav_logout">Logout</a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" aria-label="Toggle Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="topbar-title" data-i18n="admin_title">Administrator Operations Console</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="ai-pill hide-mobile">
+            <span class="ai-dot {{ '' if gemini_configured else 'fallback' }}"></span>
+            {% if gemini_configured %}
+              <span data-i18n="ai_ready">Gemini AI Ready</span>
+            {% else %}
+              <span data-i18n="ai_fallback">Rule-Based Fallback Mode</span>
+            {% endif %}
+          </span>
+          <div class="lang-toggle">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="te">తెలుగు</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content animate-fade-up">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                  <span>{{ message }}</span>
+                  <button type="button" class="alert-close">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px;">
+          <p style="margin:0;color:var(--text-secondary);" data-i18n="admin_sub">
+            Triage incoming complaints, assign departments, update statuses, and inspect real-time analytics.
+          </p>
+          <span class="badge badge-demo">Live SQLite Data (Includes Demo Records)</span>
+        </div>
+
+        <!-- Immediate Critical Smart Alerts Banner -->
+        {% if active_alerts %}
+          <div class="card" style="margin-bottom:22px;border-color:rgba(244,63,94,0.55);background:linear-gradient(145deg, rgba(127,29,29,0.28), rgba(15,27,51,0.96));">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge badge-critical">CRITICAL SMART ALERTS ({{ active_alerts|length }})</span>
+                <h2 class="card-title" style="color:#fecdd3;">Immediate Action Required</h2>
+              </div>
+            </div>
+            <div style="display:grid;gap:10px;">
+              {% for al in active_alerts %}
+                <div class="alert-row" data-alert-id="{{ al.id }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(10,20,40,0.78);padding:12px 14px;border-radius:10px;border:1px solid rgba(244,63,94,0.35);">
+                  <div style="flex:1;min-width:220px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                      <span class="mono" style="font-weight:800;color:var(--rose-400);">{{ al.complaint_code }}</span>
+                      <span class="badge badge-critical">{{ al.priority }}</span>
+                      <span class="mono" style="font-size:0.74rem;color:var(--text-muted);">{{ al.created_at }} UTC</span>
+                    </div>
+                    <div style="font-weight:700;color:#fff;font-size:0.9rem;">{{ al.title }}</div>
+                    <div style="font-size:0.8rem;color:#fecdd3;margin-top:2px;">{{ al.message }}</div>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    {% if al.alert_type == 'reopen_request' %}
+                      <button type="button" class="btn btn-primary btn-sm btn-reopen-complaint" data-code="{{ al.complaint_code }}">Reopen Complaint</button>
+                    {% endif %}
+                    <button type="button" class="btn btn-secondary btn-sm btn-open-manage" data-code="{{ al.complaint_code }}">Inspect</button>
+                    <button type="button" class="btn btn-outline btn-sm btn-ack-alert" data-alert-id="{{ al.id }}">Acknowledge</button>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- KPI Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div>
+              <div class="stat-label" data-i18n="stat_total">Total Complaints</div>
+              <div id="kpiTotal" class="stat-value">{{ analytics.total }}</div>
+            </div>
+            <div class="stat-icon blue">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label" data-i18n="stat_pending">Pending &amp; Active</div>
+              <div id="kpiPending" class="stat-value">{{ analytics.pending + analytics.in_progress }}</div>
+            </div>
+            <div class="stat-icon amber">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label" data-i18n="stat_resolved">Resolved</div>
+              <div id="kpiResolved" class="stat-value">{{ analytics.resolved }}</div>
+            </div>
+            <div class="stat-icon emerald">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label" data-i18n="stat_high_priority">Critical Priority</div>
+              <div id="kpiCritical" class="stat-value" style="color:var(--rose-400);">{{ analytics.critical_count }}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">High + Critical: <span id="kpiHighPriority">{{ analytics.high_priority }}</span></div>
+            </div>
+            <div class="stat-icon rose">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label">Avg Resolution Time</div>
+              <div class="stat-value" style="color:var(--cyan-400);">
+                {{ (analytics.avg_resolution_hours ~ ' hrs') if analytics.avg_resolution_hours is not none else '—' }}
+              </div>
+            </div>
+            <div class="stat-icon cyan">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Citizen Satisfaction & Rating Summary Strip -->
+        <div class="stats-grid" style="margin-bottom:24px;">
+          <div class="stat-card">
+            <div>
+              <div class="stat-label">Average Citizen Rating</div>
+              <div class="stat-value" style="color:var(--amber-400);">
+                {{ (feedback_analytics.avg_rating ~ ' / 5') if feedback_analytics.avg_rating is not none else '—' }}
+              </div>
+            </div>
+            <div class="stat-icon amber">
+              <span style="font-size:1.35rem;font-weight:800;">★</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label">Total Ratings Received</div>
+              <div class="stat-value">{{ feedback_analytics.total_ratings }}</div>
+            </div>
+            <div class="stat-icon blue">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label">Low Ratings (1–2 ★)</div>
+              <div class="stat-value" style="color:var(--orange-400);">{{ feedback_analytics.low_rating_count }}</div>
+            </div>
+            <div class="stat-icon rose">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div>
+              <div class="stat-label">Problem Still Exists Reports</div>
+              <div class="stat-value" style="color:var(--rose-400);">{{ feedback_analytics.still_exists_count }}</div>
+            </div>
+            <div class="stat-icon rose">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics Charts (Powered by real SQLite DB counts) -->
+        <script id="adminAnalyticsData" type="application/json">{{ analytics | tojson }}</script>
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="chart_category">Complaints by Category</h2>
+            </div>
+            <div id="chartCategory" class="chart-canvas-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="chart_status">Complaints by Status</h2>
+            </div>
+            <div id="chartStatus" class="chart-canvas-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="chart_severity">Severity Distribution</h2>
+            </div>
+            <div id="chartSeverity" class="chart-canvas-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" data-i18n="chart_resolution">Resolution &amp; Department Stats</h2>
+            </div>
+            <div id="chartResolution" class="chart-canvas-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Monthly Complaint Volume & Pending vs Resolved Comparison -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Monthly Complaint Statistics (Pending vs. Resolved)</h2>
+              <p class="card-subtitle">Aggregated monthly intake and resolution comparison from SQLite complaint records.</p>
+            </div>
+          </div>
+          {% if analytics.monthly_complaints %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Total Logged</th>
+                    <th>Pending / Active</th>
+                    <th>Resolved</th>
+                    <th>Resolution %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for mc in analytics.monthly_complaints %}
+                    <tr>
+                      <td class="mono" style="font-weight:700;color:#fff;">{{ mc.month }}</td>
+                      <td>{{ mc.total }}</td>
+                      <td style="color:var(--amber-400);font-weight:700;">{{ mc.pending }}</td>
+                      <td style="color:var(--emerald-400);font-weight:700;">{{ mc.resolved }}</td>
+                      <td>
+                        <span class="badge badge-assigned">{{ ((mc.resolved / mc.total) * 100)|round(1) if mc.total > 0 else 0 }}%</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:0.86rem;">
+              No complaint records yet.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Recent Submissions Strip -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Recent Submissions</h2>
+              <p class="card-subtitle">Latest 5 reports logged in the database</p>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">
+            {% for r in recent_submissions %}
+              <div style="background:rgba(10,20,40,0.72);border:1px solid var(--border-subtle);border-radius:12px;padding:13px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span class="mono" style="font-size:0.8rem;font-weight:700;color:var(--cyan-400);">{{ r.complaint_code }}</span>
+                  <span class="badge badge-{{ r.severity|lower }}">{{ r.severity }}</span>
+                </div>
+                <div style="font-size:0.88rem;font-weight:700;color:#fff;margin-bottom:4px;">{{ r.title }}</div>
+                <div style="font-size:0.76rem;color:var(--text-muted);">{{ r.category }} • {{ r.status }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Smart Duplicate Clusters & Review -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Smart Duplicate Complaint Clusters ({{ duplicate_clusters|length }})</h2>
+              <p class="card-subtitle">Multiple citizen reports for the same issue &amp; location are linked to boost priority. Review and separate any incorrectly merged report below.</p>
+            </div>
+            <span class="badge badge-assigned">{{ analytics.duplicate_reports }} Linked Duplicates</span>
+          </div>
+
+          {% if duplicate_clusters %}
+            <div style="display:grid;gap:14px;">
+              {% for cluster in duplicate_clusters %}
+                <div class="cluster-card" data-cluster-code="{{ cluster.complaint_code }}" style="background:rgba(10,20,40,0.72);border:1px solid var(--border-blue);border-radius:12px;padding:15px;">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                        <span class="mono" style="font-weight:800;color:var(--cyan-400);">{{ cluster.complaint_code }}</span>
+                        <span class="badge badge-{{ cluster.severity|lower }}">{{ cluster.severity }}</span>
+                        <span class="badge badge-high">{{ cluster.report_count }} Total Reports</span>
+                        <span class="badge badge-submitted">{{ cluster.category }}</span>
+                      </div>
+                      <div style="font-weight:700;color:#fff;">{{ cluster.title }}</div>
+                      <div style="font-size:0.8rem;color:var(--text-secondary);">{{ cluster.location }}</div>
+                    </div>
+                    <a href="{{ url_for('tracking', code=cluster.complaint_code) }}" class="btn btn-outline btn-sm">View Main</a>
+                  </div>
+
+                  <div style="display:grid;gap:8px;padding-left:14px;border-left:2px solid var(--border-blue);">
+                    {% for dup in cluster.linked_duplicates %}
+                      <div class="dup-child-row" data-dup-code="{{ dup.complaint_code }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(15,27,51,0.85);padding:10px 12px;border-radius:9px;border:1px solid var(--border-subtle);">
+                        <div style="flex:1;min-width:220px;">
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+                            <span class="mono" style="font-weight:700;color:var(--blue-400);font-size:0.84rem;">{{ dup.complaint_code }}</span>
+                            <span class="badge badge-assigned" style="font-size:0.66rem;">{{ dup.detected_language }}</span>
+                            {% if dup.duplicate_similarity_percent %}
+                              <span class="badge badge-submitted" style="font-size:0.66rem;">{{ dup.duplicate_similarity_percent }}% similarity</span>
+                            {% endif %}
+                          </div>
+                          <div style="font-size:0.84rem;color:#e2e8f0;font-weight:600;">{{ dup.title }}</div>
+                          <div style="font-size:0.78rem;color:var(--text-secondary);">Original: {{ dup.original_description }}</div>
+                          <div style="font-size:0.74rem;color:var(--text-muted);">{{ dup.location }} • By {{ dup.reporter_name }}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="btn btn-secondary btn-sm btn-separate-dup" data-code="{{ dup.complaint_code }}">Separate / Unmerge</button>
+                          <a href="{{ url_for('tracking', code=dup.complaint_code) }}" class="btn btn-outline btn-sm">Inspect</a>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div style="padding:18px;text-align:center;color:var(--text-secondary);background:rgba(10,20,40,0.5);border-radius:10px;border:1px dashed var(--border-subtle);font-size:0.88rem;">
+              No duplicate complaint clusters detected yet. Similar complaints at the same location will appear here automatically.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- All Complaint Records + Filter Bar -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="all_records">All Complaint Records</h2>
+              <p class="card-subtitle">Filter by category, severity priority, status, or search keyword. Department routing is simulated for demonstration.</p>
+            </div>
+          </div>
+
+          <form method="GET" action="{{ url_for('admin_dashboard') }}" class="filter-bar">
+            <input class="form-control" type="text" name="q" value="{{ filters.q }}" placeholder="Search ID, title, location, citizen..." />
+
+            <select class="form-select" name="category">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {{ 'selected' if filters.category == cat else '' }}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+
+            <select class="form-select" name="severity">
+              <option value="">All Priorities</option>
+              {% for sev in severities %}
+                <option value="{{ sev }}" {{ 'selected' if filters.severity == sev else '' }}>{{ sev }}</option>
+              {% endfor %}
+            </select>
+
+            <select class="form-select" name="status">
+              <option value="">All Statuses</option>
+              {% for st in statuses %}
+                <option value="{{ st }}" {{ 'selected' if filters.status == st else '' }}>{{ st }}</option>
+              {% endfor %}
+            </select>
+
+            <select class="form-select" name="department">
+              <option value="">All Departments</option>
+              {% for dept in departments %}
+                <option value="{{ dept }}" {{ 'selected' if filters.department == dept else '' }}>{{ dept }}</option>
+              {% endfor %}
+            </select>
+
+            <select class="form-select" name="verification">
+              <option value="">All Verification States</option>
+              {% for vst in verification_statuses %}
+                <option value="{{ vst }}" {{ 'selected' if filters.verification == vst else '' }}>{{ vst }}</option>
+              {% endfor %}
+            </select>
+
+            <div style="display:flex;gap:8px;">
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn_filter">Apply Filters</button>
+              <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline btn-sm" data-i18n="btn_reset">Reset</a>
+            </div>
+          </form>
+
+          {% if complaints %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="th_code">Complaint ID</th>
+                    <th data-i18n="th_title">Issue Title</th>
+                    <th data-i18n="th_category">Category</th>
+                    <th>Priority</th>
+                    <th data-i18n="th_department">Department</th>
+                    <th data-i18n="th_status">Status</th>
+                    <th data-i18n="th_actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for c in complaints %}
+                    <tr data-code="{{ c.complaint_code }}">
+                      <td>
+                        <div class="mono" style="font-weight:700;color:var(--cyan-400);">{{ c.complaint_code }}</div>
+                        {% if c.is_duplicate and c.parent_complaint_code %}
+                          <span class="badge badge-under-review" style="margin-top:4px;font-size:0.66rem;">Dup → {{ c.parent_complaint_code }}</span>
+                        {% elif c.report_count > 1 %}
+                          <span class="badge badge-high" style="margin-top:4px;font-size:0.66rem;">{{ c.report_count }} Reports</span>
+                        {% endif %}
+                        {% if c.is_demo %}
+                          <span class="badge badge-demo" style="margin-top:4px;">DEMO</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <div style="font-weight:600;color:#fff;">{{ c.title }}</div>
+                        <div style="font-size:0.76rem;color:var(--text-muted);">{{ c.location }} • By {{ c.reporter_name }}</div>
+                      </td>
+                      <td>{{ c.category }}</td>
+                      <td class="cell-priority">
+                        <span class="badge badge-{{ c.priority|lower }}">{{ c.priority }}</span>
+                        <div style="font-size:0.7rem;color:var(--text-muted);max-width:210px;margin-top:3px;">{{ c.priority_reason }}</div>
+                      </td>
+                      <td class="cell-dept" style="font-size:0.82rem;color:var(--text-secondary);">{{ c.assigned_department }}</td>
+                      <td class="cell-status">
+                        <span class="badge badge-{{ c.status|lower|replace(' ', '-') }}">{{ c.status }}</span>
+                        <div style="margin-top:4px;">
+                          <span class="badge badge-ver-{{ c.verification_status|lower|replace(' ', '-') }}" style="font-size:0.66rem;">{{ c.verification_status }}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="btn btn-primary btn-sm btn-open-manage" data-code="{{ c.complaint_code }}" data-i18n="btn_manage">Manage</button>
+                          <a href="{{ url_for('tracking', code=c.complaint_code) }}" class="btn btn-outline btn-sm" data-i18n="btn_track">Track</a>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="text-align:center;padding:30px;color:var(--text-secondary);">
+              No complaints match the current filter criteria.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Smart Alert History -->
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Smart Alert History ({{ alert_history|length }})</h2>
+              <p class="card-subtitle">Chronological log of all Critical complaint alerts with Complaint ID and UTC timestamp.</p>
+            </div>
+          </div>
+          {% if alert_history %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Complaint ID</th>
+                    <th>Priority</th>
+                    <th>Alert Reason</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for al in alert_history %}
+                    <tr>
+                      <td class="mono" style="font-size:0.78rem;color:var(--text-muted);">{{ al.created_at }}</td>
+                      <td><a href="{{ url_for('tracking', code=al.complaint_code) }}" class="mono" style="font-weight:700;color:var(--cyan-400);">{{ al.complaint_code }}</a></td>
+                      <td><span class="badge badge-{{ al.priority|lower }}">{{ al.priority }}</span></td>
+                      <td style="font-size:0.83rem;color:#e2e8f0;">{{ al.message }}</td>
+                      <td>
+                        {% if al.is_acknowledged %}
+                          <span class="badge badge-resolved">Acknowledged ({{ al.acknowledged_by }})</span>
+                        {% else %}
+                          <span class="badge badge-critical">Active</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:0.88rem;">
+              No Critical alerts recorded yet.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Fake Complaint Detection & Verification Review Section -->
+        <div class="card" id="verificationReviewSection" style="margin-top:24px;">
+          <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+            <div>
+              <h2 class="card-title">Fake Complaint Detection &amp; Verification Review</h2>
+              <p class="card-subtitle">AI flags suspicious or inconsistent reports for human review — administrators make all verification, investigation, rejection, and restoration decisions. Citizen contact details are restricted to administrators.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-ver-verification-required">Verification Required: {{ verification_counts.get('Verification Required', 0) }}</span>
+              <span class="badge badge-ver-under-investigation">Under Investigation: {{ verification_counts.get('Under Investigation', 0) }}</span>
+              <span class="badge badge-ver-verified">Verified: {{ verification_counts.get('Verified', 0) }}</span>
+              <span class="badge badge-ver-rejected">Rejected: {{ verification_counts.get('Rejected', 0) }}</span>
+              {% if verification_counts.get('appeals_pending', 0) > 0 %}
+                <span class="badge badge-critical">Appeals Pending: {{ verification_counts.get('appeals_pending', 0) }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if verification_queue %}
+            <div style="display:grid;gap:14px;">
+              {% for vc in verification_queue %}
+                {% if not vc.is_demo or vc.verification_status in ('Verification Required', 'Under Investigation', 'Rejected') or vc.appeal_status == 'Pending' %}
+                  <div class="verification-review-card" data-code="{{ vc.complaint_code }}" style="background:rgba(10,20,40,0.72);border:1px solid var(--border-subtle);border-radius:12px;padding:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                          <a href="{{ url_for('tracking', code=vc.complaint_code) }}" class="mono" style="font-weight:800;color:var(--cyan-400);font-size:1rem;">{{ vc.complaint_code }}</a>
+                          <span class="badge badge-ver-{{ vc.verification_status|lower|replace(' ', '-') }} ver-status-badge">{{ vc.verification_status }}</span>
+                          <span class="badge badge-{{ vc.status|lower|replace(' ', '-') }}">{{ vc.status }}</span>
+                          {% if vc.appeal_status == 'Pending' %}
+                            <span class="badge badge-critical">Citizen Appeal Pending</span>
+                          {% endif %}
+                          {% if vc.repeat_false_flagged %}
+                            <span class="badge badge-critical">Repeat Rejected History ({{ vc.prior_rejected_count }}x) — Human Review Only</span>
+                          {% endif %}
+                        </div>
+                        <div style="font-weight:700;color:#fff;font-size:0.96rem;">{{ vc.title }}</div>
+                        <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:2px;">
+                          <strong>Category:</strong> {{ vc.category }} •
+                          <strong>Location:</strong> {{ vc.location }}
+                          {% if vc.has_valid_coordinates %}
+                            • <span class="mono">GPS: {{ vc.latitude }}, {{ vc.longitude }}</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                      <div style="background:rgba(15,27,51,0.9);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 12px;font-size:0.78rem;min-width:220px;">
+                        <div style="color:var(--cyan-400);font-weight:700;text-transform:uppercase;font-size:0.68rem;margin-bottom:3px;">Citizen Details (Admin Only)</div>
+                        <div style="color:#fff;font-weight:600;">{{ vc.reporter_name }}</div>
+                        <div style="color:var(--text-secondary);">{{ vc.citizen_email }}</div>
+                        <div style="color:var(--text-muted);">{{ vc.citizen_phone or 'No phone on file' }} • Prior rejected: <strong>{{ vc.prior_rejected_count or 0 }}</strong></div>
+                      </div>
+                    </div>
+
+                    <div style="font-size:0.84rem;color:#cbd5e1;margin-bottom:10px;background:rgba(15,27,51,0.55);padding:10px 12px;border-radius:8px;">
+                      <strong>Description:</strong> {{ vc.corrected_description or vc.description }}
+                    </div>
+
+                    {% if vc.verification_warnings %}
+                      <div style="margin-bottom:10px;display:grid;gap:6px;">
+                        <div style="font-size:0.74rem;text-transform:uppercase;color:var(--amber-400);font-weight:700;">AI &amp; Heuristic Verification Warnings</div>
+                        {% for vw in vc.verification_warnings %}
+                          <div style="font-size:0.8rem;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);color:#fde68a;">
+                            <strong>[{{ vw.severity|upper }}]</strong> {{ vw.message }}
+                          </div>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+
+                    {% if vc.is_duplicate and vc.parent_complaint_code %}
+                      <div style="font-size:0.8rem;color:var(--cyan-400);margin-bottom:8px;">
+                        <strong>Duplicate Info:</strong> Linked to main complaint <span class="mono">{{ vc.parent_complaint_code }}</span> ({{ vc.duplicate_similarity_percent or '?' }}% match — {{ vc.duplicate_reason }}).
+                      </div>
+                    {% elif vc.report_count > 1 %}
+                      <div style="font-size:0.8rem;color:var(--cyan-400);margin-bottom:8px;">
+                        <strong>Duplicate Cluster:</strong> Main complaint with {{ vc.report_count }} linked citizen reports.
+                      </div>
+                    {% endif %}
+
+                    {% if vc.appeal_reason %}
+                      <div style="font-size:0.82rem;padding:8px 12px;border-radius:8px;background:rgba(129,140,248,0.12);border:1px solid rgba(129,140,248,0.3);color:#e0e7ff;margin-bottom:10px;">
+                        <strong>Citizen Appeal ({{ vc.appeal_status }}):</strong> {{ vc.appeal_reason }}
+                      </div>
+                    {% endif %}
+
+                    {% if vc.rejection_reason %}
+                      <div style="font-size:0.82rem;padding:8px 12px;border-radius:8px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);color:#fecdd3;margin-bottom:10px;">
+                        <strong>Rejection Reason:</strong> {{ vc.rejection_reason }}
+                      </div>
+                    {% endif %}
+
+                    {% if vc.image_url or vc.evidence_items %}
+                      <div style="margin-bottom:10px;">
+                        <div style="font-size:0.74rem;text-transform:uppercase;color:var(--text-muted);font-weight:700;margin-bottom:6px;">Uploaded Evidence Images</div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                          {% if vc.image_url %}
+                            <a href="{{ vc.image_url }}" target="_blank" style="display:inline-block;border:1px solid var(--border-subtle);border-radius:8px;padding:4px;background:rgba(15,27,51,0.8);">
+                              <img src="{{ vc.image_url }}" alt="Initial complaint photo" style="height:68px;width:96px;object-fit:cover;border-radius:6px;display:block;" />
+                            </a>
+                          {% endif %}
+                          {% for ev in vc.evidence_items %}
+                            {% if ev.image_url %}
+                              <a href="{{ ev.image_url }}" target="_blank" title="{{ ev.note or 'Additional evidence' }}" style="display:inline-block;border:1px solid var(--border-subtle);border-radius:8px;padding:4px;background:rgba(15,27,51,0.8);">
+                                <img src="{{ ev.image_url }}" alt="Additional evidence photo" style="height:68px;width:96px;object-fit:cover;border-radius:6px;display:block;" />
+                              </a>
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                      </div>
+                    {% endif %}
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+                      <input type="text" class="form-control ver-reason-input" data-code="{{ vc.complaint_code }}" placeholder="Reason / verification note (mandatory for Rejection)..." style="flex:1;min-width:220px;padding:7px 11px;font-size:0.82rem;" />
+                      <button type="button" class="btn btn-primary btn-sm btn-verify-action" data-code="{{ vc.complaint_code }}" data-action="verify">Mark Verified</button>
+                      <button type="button" class="btn btn-secondary btn-sm btn-verify-action" data-code="{{ vc.complaint_code }}" data-action="request_evidence">Request Evidence</button>
+                      <button type="button" class="btn btn-outline btn-sm btn-verify-action" data-code="{{ vc.complaint_code }}" data-action="investigate">Investigate</button>
+                      {% if vc.verification_status == 'Rejected' or vc.appeal_status == 'Pending' %}
+                        <button type="button" class="btn btn-primary btn-sm btn-verify-action" data-code="{{ vc.complaint_code }}" data-action="restore">Restore Complaint</button>
+                      {% endif %}
+                      {% if vc.verification_status != 'Rejected' %}
+                        <button type="button" class="btn btn-danger btn-sm btn-verify-action" data-code="{{ vc.complaint_code }}" data-action="reject">Reject (Reason Required)</button>
+                      {% endif %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Administrator Activity Log (Admin Actions Audit Trail) -->
+        <div class="card" id="adminActivityLogCard" style="margin-top:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Administrator Activity Log ({{ activity_logs|length }})</h2>
+              <p class="card-subtitle">Audit record of department assignments, priority updates, status transitions, resolution notes, and reopening decisions.</p>
+            </div>
+          </div>
+          {% if activity_logs %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Admin</th>
+                    <th>Complaint ID</th>
+                    <th>Action</th>
+                    <th>Change</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for act in activity_logs %}
+                    <tr>
+                      <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">{{ act.created_at }}</td>
+                      <td style="font-size:0.8rem;color:#fff;font-weight:600;">{{ act.admin_name }}</td>
+                      <td><a href="{{ url_for('tracking', code=act.complaint_code) }}" class="mono" style="font-weight:700;color:var(--cyan-400);">{{ act.complaint_code }}</a></td>
+                      <td><span class="badge badge-assigned" style="font-size:0.68rem;">{{ act.action_type }}</span></td>
+                      <td style="font-size:0.78rem;">{% if act.previous_value %}{{ act.previous_value }} → {% endif %}<strong>{{ act.new_value }}</strong></td>
+                      <td style="font-size:0.8rem;color:#cbd5e1;">{{ act.details }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:16px;text-align:center;color:var(--text-secondary);font-size:0.86rem;">
+              No administrator actions logged yet.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Immutable Verification Audit Log -->
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Verification Audit Log ({{ verification_audit_log|length }})</h2>
+              <p class="card-subtitle">Complete security audit trail of AI screening, citizen evidence updates, appeals, and administrator verification decisions.</p>
+            </div>
+          </div>
+          {% if verification_audit_log %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Complaint ID</th>
+                    <th>Action</th>
+                    <th>Transition</th>
+                    <th>Actor</th>
+                    <th>Reason / Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for log in verification_audit_log %}
+                    <tr>
+                      <td class="mono" style="font-size:0.76rem;color:var(--text-muted);">{{ log.created_at }}</td>
+                      <td><a href="{{ url_for('tracking', code=log.complaint_code) }}" class="mono" style="font-weight:700;color:var(--cyan-400);">{{ log.complaint_code }}</a></td>
+                      <td style="font-size:0.8rem;color:#fff;font-weight:600;">{{ log.action }}</td>
+                      <td style="font-size:0.78rem;">
+                        {% if log.previous_status %}{{ log.previous_status }} → {% endif %}<strong>{{ log.new_status }}</strong>
+                      </td>
+                      <td style="font-size:0.78rem;color:var(--text-secondary);">{{ log.actor_name }} ({{ log.actor_role }})</td>
+                      <td style="font-size:0.8rem;color:#cbd5e1;">{{ log.reason }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:16px;text-align:center;color:var(--text-secondary);font-size:0.86rem;">
+              No verification audit events recorded yet.
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Low-Rated Resolutions (1-2 Stars) & Monthly Satisfaction Report -->
+        <div class="two-col-grid" style="margin-top:24px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Low-Rated Complaints (1–2 ★) &amp; Reopen Queue</h2>
+                <p class="card-subtitle">Complaints receiving poor citizen ratings or flagged as "Problem Still Exists".</p>
+              </div>
+              <span class="badge badge-critical">{{ feedback_analytics.low_rating_count }} Low Rated</span>
+            </div>
+
+            {% if feedback_analytics.low_rated_complaints or feedback_analytics.still_exists_complaints %}
+              <div style="display:grid;gap:10px;">
+                {% set shown_codes = [] %}
+                {% for fb in (feedback_analytics.still_exists_complaints + feedback_analytics.low_rated_complaints) %}
+                  {% if fb.complaint_code not in shown_codes %}
+                    {% set _ = shown_codes.append(fb.complaint_code) %}
+                    <div style="background:rgba(10,20,40,0.72);border:1px solid rgba(244,63,94,0.32);border-radius:10px;padding:12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                          <a href="{{ url_for('tracking', code=fb.complaint_code) }}" class="mono" style="font-weight:700;color:var(--cyan-400);">{{ fb.complaint_code }}</a>
+                          <span class="badge badge-high">{{ fb.rating }}/5 ★</span>
+                          {% if fb.problem_still_exists %}
+                            <span class="badge badge-critical">Problem Still Exists</span>
+                          {% endif %}
+                          <span class="badge badge-{{ fb.status|lower|replace(' ', '-') }}">{{ fb.status }}</span>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                          {% if fb.status == 'Resolved' %}
+                            <button type="button" class="btn btn-primary btn-sm btn-reopen-complaint" data-code="{{ fb.complaint_code }}">Reopen</button>
+                          {% endif %}
+                          <button type="button" class="btn btn-outline btn-sm btn-open-manage" data-code="{{ fb.complaint_code }}">Manage</button>
+                        </div>
+                      </div>
+                      <div style="font-weight:600;color:#fff;font-size:0.86rem;">{{ fb.title }}</div>
+                      <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:3px;">"{{ fb.feedback_text or 'No written feedback' }}" — {{ fb.citizen_name }}</div>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% else %}
+              <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:0.86rem;">
+                No low-rated (1–2 star) complaints recorded.
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Monthly Satisfaction Report</h2>
+                <p class="card-subtitle">Aggregated monthly citizen ratings from SQLite feedback records.</p>
+              </div>
+            </div>
+            {% if feedback_analytics.monthly_report %}
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Ratings</th>
+                      <th>Avg Rating</th>
+                      <th>Satisfied (4–5★)</th>
+                      <th>Low (1–2★)</th>
+                      <th>Still Exists</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for m in feedback_analytics.monthly_report %}
+                      <tr>
+                        <td class="mono" style="font-weight:700;color:#fff;">{{ m.month }}</td>
+                        <td>{{ m.total_feedback }}</td>
+                        <td><span class="badge badge-assigned">{{ m.avg_rating }} / 5 ★</span></td>
+                        <td style="color:var(--emerald-400);font-weight:700;">{{ m.satisfied_pct }}%</td>
+                        <td style="color:var(--orange-400);font-weight:700;">{{ m.low_rating_count }}</td>
+                        <td style="color:var(--rose-400);font-weight:700;">{{ m.still_exists_count }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:0.86rem;">
+                Monthly satisfaction metrics will appear once citizens rate resolved complaints.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Admin Security & Account Trust Dashboard -->
+        <div class="card" id="adminSecurityDashboard" style="margin-top:24px;">
+          <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+            <div>
+              <h2 class="card-title">Account Trust &amp; Anti-Fake Registration Security</h2>
+              <p class="card-subtitle">Monitor registration verification, suspicious activity, and account trust levels (Trusted, Normal, Under Review). Passwords, OTPs, dates of birth, and personal identity documents are never displayed.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-submitted">Total Accounts: {{ security_stats.total_accounts }}</span>
+              <span class="badge badge-resolved">Verified: {{ security_stats.verified_accounts }}</span>
+              <span class="badge badge-medium">Unverified: {{ security_stats.unverified_accounts }}</span>
+              <span class="badge badge-ver-under-investigation">Under Review: {{ security_stats.under_review_accounts }}</span>
+              <span class="badge badge-high">Suspicious Events: {{ security_stats.suspicious_attempts }}</span>
+              <span class="badge badge-critical">Duplicate Attempts: {{ security_stats.duplicate_attempts }}</span>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-bottom:18px;">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Trusted Accounts</div>
+                <div class="stat-value" style="color:var(--emerald-400);">{{ security_stats.trusted_accounts }}</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Normal Standing</div>
+                <div class="stat-value" style="color:var(--cyan-400);">{{ security_stats.normal_accounts }}</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Under Review</div>
+                <div class="stat-value" style="color:var(--amber-400);">{{ security_stats.under_review_accounts }}</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Suspended Accounts</div>
+                <div class="stat-value" style="color:var(--rose-400);">{{ security_stats.suspended_accounts }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:20px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User / Account</th>
+                  <th>Contact (Masked)</th>
+                  <th>Verification</th>
+                  <th>Status</th>
+                  <th>Trust Level</th>
+                  <th>Admin Review Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for acct in security_accounts %}
+                  <tr data-user-id="{{ acct.id }}">
+                    <td>
+                      <div style="font-weight:700;color:#fff;">{{ acct.full_name }}</div>
+                      <div style="font-size:0.74rem;color:var(--text-muted);">{{ acct.role|capitalize }} • Joined {{ acct.created_at }} UTC</div>
+                    </td>
+                    <td style="font-size:0.8rem;color:var(--text-secondary);">
+                      <div>{{ acct.masked_email }}</div>
+                      <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">{{ acct.masked_phone }}</div>
+                    </td>
+                    <td>
+                      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        <span class="badge {{ 'badge-resolved' if acct.age_verified_18plus else 'badge-medium' }}" style="font-size:0.65rem;">18+: {{ 'Yes' if acct.age_verified_18plus else 'No' }}</span>
+                        <span class="badge {{ 'badge-resolved' if acct.email_verified else 'badge-medium' }}" style="font-size:0.65rem;">Email: {{ '✓' if acct.email_verified else 'Pending' }}</span>
+                        <span class="badge {{ 'badge-resolved' if acct.mobile_verified else 'badge-medium' }}" style="font-size:0.65rem;">Mobile: {{ '✓' if acct.mobile_verified else 'Pending' }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge {{ 'badge-resolved' if acct.account_status == 'Active' else ('badge-rejected' if acct.account_status == 'Suspended' else 'badge-medium') }}">{{ acct.account_status }}</span>
+                      {% if acct.suspension_reason %}
+                        <div style="font-size:0.72rem;color:#fecdd3;max-width:190px;margin-top:3px;">{{ acct.suspension_reason }}</div>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <span class="badge {{ 'badge-resolved' if acct.trust_level == 'Trusted' else ('badge-assigned' if acct.trust_level == 'Normal' else 'badge-critical') }}">{{ acct.trust_level }} ({{ acct.trust_score }})</span>
+                      {% if acct.suspicious_flag %}
+                        <div style="font-size:0.7rem;color:var(--amber-400);margin-top:2px;">Suspicious Signal Flagged</div>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <input type="text" class="form-control acct-reason-input" data-user-id="{{ acct.id }}" placeholder="Reason / note (required for Suspend)..." style="min-width:150px;padding:5px 8px;font-size:0.76rem;" />
+                        <button type="button" class="btn btn-primary btn-sm btn-acct-action" data-user-id="{{ acct.id }}" data-action="approve">Approve</button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-acct-action" data-user-id="{{ acct.id }}" data-action="restore">Restore</button>
+                        {% if acct.account_status != 'Suspended' and acct.id != user.id %}
+                          <button type="button" class="btn btn-danger btn-sm btn-acct-action" data-user-id="{{ acct.id }}" data-action="suspend">Suspend</button>
+                        {% endif %}
+                        <button type="button" class="btn btn-outline btn-sm btn-view-acct-activity" data-user-id="{{ acct.id }}">Activity</button>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="two-col-grid">
+            <div>
+              <h3 style="margin:0 0 10px;font-size:0.98rem;">Recent Suspicious Registration &amp; Auth Signals ({{ suspicious_events|length }})</h3>
+              {% if suspicious_events %}
+                <div style="display:grid;gap:8px;max-height:250px;overflow-y:auto;">
+                  {% for ev in suspicious_events %}
+                    <div style="background:rgba(10,20,40,0.72);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="badge badge-{{ 'critical' if ev.severity == 'high' else 'medium' }}" style="font-size:0.68rem;">{{ ev.reason_code }}</span>
+                        <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">{{ ev.created_at }} UTC</span>
+                      </div>
+                      <div style="font-size:0.8rem;color:#e2e8f0;margin-top:4px;">{{ ev.details }}</div>
+                      <div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Target: {{ ev.masked_email }} • Reviewed: {{ 'Yes' if ev.reviewed else 'No' }}</div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:0.84rem;background:rgba(10,20,40,0.5);border-radius:10px;">
+                  No suspicious registration attempts recorded.
+                </div>
+              {% endif %}
+            </div>
+
+            <div>
+              <h3 style="margin:0 0 10px;font-size:0.98rem;">Admin Account Security Audit Log ({{ account_audit_logs|length }})</h3>
+              {% if account_audit_logs %}
+                <div style="display:grid;gap:8px;max-height:250px;overflow-y:auto;">
+                  {% for al in account_audit_logs %}
+                    <div style="background:rgba(10,20,40,0.72);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="badge badge-assigned" style="font-size:0.68rem;">{{ al.action_type }}</span>
+                        <span class="mono" style="font-size:0.72rem;color:var(--text-muted);">{{ al.created_at }} UTC</span>
+                      </div>
+                      <div style="font-size:0.8rem;color:#fff;margin-top:4px;">
+                        <strong>{{ al.target_name or ('User #' ~ al.target_user_id) }}</strong>: {{ al.previous_state }} → {{ al.new_state }}
+                      </div>
+                      <div style="font-size:0.74rem;color:var(--text-secondary);margin-top:2px;">{{ al.reason }} (By {{ al.admin_name }})</div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div style="padding:14px;text-align:center;color:var(--text-secondary);font-size:0.84rem;background:rgba(10,20,40,0.5);border-radius:10px;">
+                  No administrative account security reviews recorded yet.
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Account Activity History Modal (Admin Security) -->
+  <div id="userActivityModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="acctModalTitle">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:0.74rem;text-transform:uppercase;color:var(--cyan-400);font-weight:700;">Account Security History (Redacted PII)</div>
+          <h2 id="acctModalTitle" style="margin:4px 0 4px;font-size:1.15rem;">Account Activity</h2>
+          <div id="acctModalMeta" style="font-size:0.82rem;color:var(--text-secondary);">—</div>
+        </div>
+        <button id="closeUserActivityModal" type="button" class="btn btn-outline btn-sm" aria-label="Close">&times;</button>
+      </div>
+      <div id="acctModalBody" style="max-height:380px;overflow-y:auto;display:grid;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Admin Manage Complaint Modal -->
+  <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitleText">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+        <div>
+          <div style="font-size:0.75rem;text-transform:uppercase;color:var(--cyan-400);font-weight:700;" data-i18n="modal_manage_title">Manage Complaint</div>
+          <h2 id="modalTitleText" style="margin:4px 0 4px;font-size:1.2rem;">—</h2>
+          <div id="modalMetaText" style="font-size:0.82rem;color:var(--text-secondary);">—</div>
+        </div>
+        <button id="closeAdminModal" type="button" class="btn btn-outline btn-sm" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="side-by-side-grid" style="margin-bottom:12px;">
+        <div class="compare-pane">
+          <div class="compare-label"><span>Original Description</span><span id="modalLangBadge" class="badge badge-assigned" style="font-size:0.65rem;">English</span></div>
+          <div id="modalOrigDescText" style="font-size:0.84rem;color:var(--text-secondary);"></div>
+        </div>
+        <div class="compare-pane editable">
+          <div class="compare-label"><span style="color:var(--cyan-400);">Confirmed Description</span></div>
+          <div id="modalDescText" style="font-size:0.84rem;color:#e2e8f0;"></div>
+        </div>
+      </div>
+
+      <div style="background:rgba(37,99,235,0.1);padding:12px;border-radius:10px;border:1px solid var(--border-blue);margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <span style="font-size:0.74rem;color:var(--cyan-400);text-transform:uppercase;font-weight:700;">AI Analysis &amp; Confidence</span>
+          <span id="modalConfBadge" class="badge badge-submitted" style="font-size:0.7rem;">85% Confidence</span>
+        </div>
+        <div id="modalIntentText" style="font-size:0.84rem;color:#e2e8f0;margin-bottom:6px;"></div>
+        <div id="modalAiText" style="font-size:0.84rem;color:#cbd5e1;"></div>
+      </div>
+
+      <div id="modalImageWrap" style="display:none;margin-bottom:14px;">
+        <img id="modalImageEl" src="" alt="Complaint evidence" style="border-radius:10px;max-height:220px;width:100%;object-fit:cover;border:1px solid var(--border-subtle);" />
+      </div>
+
+      <form id="adminUpdateForm" enctype="multipart/form-data">
+        <input type="hidden" id="modalComplaintCode" value="" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="modalStatus">Update Status</label>
+            <select id="modalStatus" class="form-select" required>
+              {% for st in statuses %}
+                <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modalPriority">Priority Level</label>
+            <select id="modalPriority" class="form-select" required>
+              {% for sev in severities %}
+                <option value="{{ sev }}">{{ sev }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modalDepartment">Assign Department (Simulated)</label>
+            <select id="modalDepartment" class="form-select" required>
+              {% for dept in departments %}
+                <option value="{{ dept }}">{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalPriorityReason">Priority Reasoning</label>
+          <input id="modalPriorityReason" type="text" class="form-control" placeholder="Reason for assigned priority..." maxlength="400" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalNotes">Resolution Notes</label>
+          <textarea id="modalNotes" class="form-textarea" placeholder="Add field team instructions or resolution summary..." maxlength="1500"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalCompletionImage">Optional Completion Evidence Image</label>
+          <input id="modalCompletionImage" type="file" name="completion_image" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button id="cancelAdminModal" type="button" class="btn btn-outline" data-i18n="btn_cancel">Cancel</button>
+          <button id="modalSaveBtn" type="submit" class="btn btn-primary" data-i18n="btn_save_update">Save Status &amp; Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

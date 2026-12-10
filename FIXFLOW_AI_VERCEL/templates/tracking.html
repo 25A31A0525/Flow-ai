@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Complaint — FIXFLOW AI</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="appSidebar" class="sidebar">
+      <a href="{{ url_for('index') }}" class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">FIXFLOW AI</span>
+          <span class="brand-tagline" data-i18n="brand_tagline">Detect. Analyse. Assign. Resolve.</span>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav">
+        {% if user %}
+          <div class="nav-section-label" data-i18n="nav_menu_citizen">Citizen Portal</div>
+          <a href="{{ url_for('dashboard') }}" class="nav-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span data-i18n="nav_dashboard">Citizen Dashboard</span>
+          </a>
+          <a href="{{ url_for('submit_complaint') }}" class="nav-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="nav_submit">Submit Complaint</span>
+          </a>
+        {% endif %}
+
+        <a href="{{ url_for('tracking') }}" class="nav-link active">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="nav_track">Track Complaint</span>
+        </a>
+        <a href="{{ url_for('live_map') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          <span data-i18n="nav_map">Live Problem Map</span>
+        </a>
+
+        {% if user and user.role == 'admin' %}
+          <div class="nav-section-label" data-i18n="nav_menu_admin">Administration</div>
+          <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span data-i18n="nav_admin">Admin Console</span>
+          </a>
+        {% endif %}
+
+        <a href="{{ url_for('index') }}" class="nav-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span data-i18n="nav_home">Home</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        {% if user %}
+          <div class="user-chip">
+            <div class="user-avatar">{{ user.full_name[0]|upper }}</div>
+            <div class="user-meta">
+              <div class="user-name">{{ user.full_name }}</div>
+              <div class="user-role">{{ user.role }}</div>
+            </div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm" style="width:100%;" data-i18n="nav_logout">Logout</a>
+        {% else %}
+          <div style="display:grid;gap:8px;">
+            <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm" data-i18n="nav_login">Login</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm" data-i18n="nav_register">Register</a>
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" aria-label="Toggle Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="topbar-title" data-i18n="track_title">Track Complaint Status</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="lang-toggle">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="te">తెలుగు</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content animate-fade-up">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                  <span>{{ message }}</span>
+                  <button type="button" class="alert-close">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <p style="margin:0 0 18px;color:var(--text-secondary);" data-i18n="track_sub">
+          Enter your unique FIXFLOW complaint ID to inspect live progress and timeline updates.
+        </p>
+
+        <!-- Search Box -->
+        <div class="card" style="margin-bottom:22px;">
+          <form method="GET" action="{{ url_for('tracking') }}" style="display:flex;gap:12px;flex-wrap:wrap;">
+            <input class="form-control mono" type="text" name="code" value="{{ code }}" placeholder="Enter Complaint ID (e.g., FXF-2026-0001)" style="flex:1;min-width:220px;" required />
+            <button type="submit" class="btn btn-primary" data-i18n="btn_search">Search</button>
+          </form>
+
+          {% if quick_codes %}
+            <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <span style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">Quick Lookup:</span>
+              {% for q in quick_codes %}
+                <a href="{{ url_for('tracking', code=q.complaint_code) }}" class="btn btn-outline btn-sm mono">
+                  {{ q.complaint_code }}
+                  {% if q.is_demo %}
+                    <span style="font-size:0.65rem;color:var(--text-muted);">(DEMO)</span>
+                  {% endif %}
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if not_found %}
+          <div class="alert alert-danger">
+            <span>No complaint found matching ID <strong class="mono">{{ code }}</strong>. Please check the ID and try again.</span>
+          </div>
+        {% endif %}
+
+        {% if complaint %}
+          <!-- Overview & Stepper Card -->
+          <div class="card" style="margin-bottom:22px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                  <span class="mono" style="font-size:1.1rem;font-weight:800;color:var(--cyan-400);">{{ complaint.complaint_code }}</span>
+                  <span class="badge badge-{{ complaint.severity|lower }}">{{ complaint.severity }}</span>
+                  <span class="badge badge-{{ complaint.status|lower|replace(' ', '-') }}">{{ complaint.status }}</span>
+                  <span class="badge badge-ver-{{ complaint.verification_status|lower|replace(' ', '-') }}">Verification: {{ complaint.verification_status }}</span>
+                  {% if not complaint.is_duplicate %}
+                    <span class="badge badge-assigned">{{ complaint.report_count }} {{ 'Report' if complaint.report_count == 1 else 'Reports' }}</span>
+                  {% else %}
+                    <span class="badge badge-under-review">Duplicate Report</span>
+                  {% endif %}
+                  {% if complaint.is_demo %}
+                    <span class="badge badge-demo">DEMO DATA</span>
+                  {% endif %}
+                </div>
+                <h2 style="margin:0 0 6px;font-size:1.3rem;">{{ complaint.title }}</h2>
+                <div style="color:var(--text-secondary);font-size:0.88rem;">
+                  <span><strong>Category:</strong> {{ complaint.category }}</span> •
+                  <span><strong>Location:</strong> {{ complaint.location }}</span> •
+                  <span><strong>Logged:</strong> {{ complaint.created_at }} UTC</span>
+                  {% if complaint.has_valid_coordinates %}
+                    • <span class="mono" style="color:var(--cyan-400);">GPS: {{ complaint.latitude }}, {{ complaint.longitude }}</span>
+                    • <a href="{{ url_for('live_map') }}" style="font-weight:600;">View on Live Map</a>
+                  {% endif %}
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Assigned Department (Simulated)</div>
+                <div style="font-size:0.98rem;font-weight:700;color:var(--blue-400);margin-top:2px;">{{ complaint.assigned_department }}</div>
+              </div>
+            </div>
+
+            <!-- 5-Stage Progress Stepper -->
+            {% set core_stages = ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'] %}
+            {% if complaint.status == 'Reopened' %}
+              {% set current_idx = 1 %}
+            {% elif complaint.status == 'Rejected' %}
+              {% set current_idx = -1 %}
+            {% else %}
+              {% set current_idx = core_stages.index(complaint.status) if complaint.status in core_stages else 0 %}
+            {% endif %}
+            <div class="stepper">
+              {% for st in core_stages %}
+                {% set st_idx = loop.index0 %}
+                <div class="step-item {{ 'completed' if (current_idx >= 0 and st_idx < current_idx) else ('current' if st_idx == current_idx else '') }}">
+                  <div class="step-circle">
+                    {% if current_idx >= 0 and st_idx < current_idx %}
+                      ✓
+                    {% else %}
+                      {{ loop.index }}
+                    {% endif %}
+                  </div>
+                  <div style="font-size:0.82rem;font-weight:700;">{{ st }}</div>
+                </div>
+              {% endfor %}
+            </div>
+            {% if complaint.status in ('Reopened', 'Rejected') %}
+              <div style="margin-top:8px;font-size:0.82rem;">
+                <span class="badge badge-{{ complaint.status|lower }}">{{ complaint.status }}</span>
+                <span style="color:var(--text-secondary);margin-left:6px;">
+                  {{ 'Complaint was reopened by administrator for follow-up action.' if complaint.status == 'Reopened' else 'Complaint workflow closed as Rejected.' }}
+                </span>
+              </div>
+            {% endif %}
+
+            {% if complaint.verification_status == 'Verification Required' %}
+              <div class="alert alert-warning" style="margin-top:14px;margin-bottom:10px;">
+                <div>
+                  <strong>Additional Verification Required:</strong> Administrators or automated checks requested clarification or supporting details before routine processing continues.
+                  {% if complaint.verification_note %}
+                    <div style="font-size:0.84rem;margin-top:4px;">{{ complaint.verification_note }}</div>
+                  {% endif %}
+                  {% if complaint.verification_warnings %}
+                    <ul style="margin:6px 0 0 18px;padding:0;font-size:0.82rem;">
+                      {% for w in complaint.verification_warnings %}
+                        <li>{{ w.message }}</li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </div>
+              </div>
+            {% elif complaint.verification_status == 'Under Investigation' %}
+              <div class="alert alert-info" style="margin-top:14px;margin-bottom:10px;">
+                <div>
+                  <strong>Under Administrator Investigation:</strong> This complaint or appeal is currently being reviewed by an administrator.
+                  {% if complaint.appeal_status == 'Pending' and complaint.appeal_reason %}
+                    <div style="font-size:0.84rem;margin-top:4px;">Your appeal reason: "{{ complaint.appeal_reason }}"</div>
+                  {% endif %}
+                </div>
+              </div>
+            {% elif complaint.verification_status == 'Rejected' %}
+              <div class="alert alert-danger" style="margin-top:14px;margin-bottom:10px;">
+                <div>
+                  <strong>Complaint Rejected After Administrator Review:</strong>
+                  <span>{{ complaint.rejection_reason or complaint.verification_note or 'Rejected as invalid by administrator.' }}</span>
+                  <div style="font-size:0.82rem;margin-top:4px;">If you believe this decision was made in error, you may submit an appeal below with corrected details or evidence.</div>
+                </div>
+              </div>
+            {% endif %}
+
+            {% if complaint.is_duplicate and complaint.parent_complaint_code %}
+              <div class="alert alert-info" style="margin-top:14px;margin-bottom:10px;">
+                <div>
+                  <strong>Linked Duplicate Report:</strong> This report is linked to Main Complaint
+                  <a href="{{ url_for('tracking', code=complaint.parent_complaint_code) }}" class="mono" style="font-weight:800;color:#fff;text-decoration:underline;">{{ complaint.parent_complaint_code }}</a>
+                  {% if complaint.duplicate_similarity_percent %}
+                    ({{ complaint.duplicate_similarity_percent }}% match).
+                  {% endif %}
+                  {% if complaint.parent_complaint_info %}
+                    Main complaint currently has <strong>{{ complaint.parent_complaint_info.report_count }} total reports</strong> and priority <strong>{{ complaint.parent_complaint_info.severity }}</strong>.
+                  {% endif %}
+                  <div style="font-size:0.82rem;margin-top:4px;opacity:0.9;">{{ complaint.duplicate_reason }}</div>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="side-by-side-grid" style="margin-top:4px;margin-bottom:0;">
+              <div class="compare-pane">
+                <div class="compare-label">
+                  <span data-i18n="label_original_desc">Original Description</span>
+                  <span class="badge badge-assigned" style="font-size:0.68rem;">{{ complaint.detected_language or 'English' }}</span>
+                </div>
+                <div style="font-size:0.88rem;color:var(--text-secondary);white-space:pre-wrap;">{{ complaint.original_description }}</div>
+              </div>
+              <div class="compare-pane editable">
+                <div class="compare-label">
+                  <span style="color:var(--cyan-400);" data-i18n="label_corrected_confirmed">Corrected / Confirmed Description</span>
+                </div>
+                <div style="font-size:0.88rem;color:#e2e8f0;white-space:pre-wrap;">{{ complaint.corrected_description }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <!-- Left: AI Triage & Photo -->
+            <div style="display:grid;gap:20px;">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title" data-i18n="ai_report">AI Triage Assessment</h3>
+                    <p class="card-subtitle">{{ complaint.analysis_label }}</p>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <span class="badge badge-{{ complaint.priority|lower }}">Priority: {{ complaint.priority }}</span>
+                    <span class="badge {{ 'badge-resolved' if complaint.confidence_level == 'High' else ('badge-in-progress' if complaint.confidence_level == 'Medium' else 'badge-critical') }}">
+                      {% if complaint.confidence_percent is not none %}
+                        {{ complaint.confidence_percent }}% ({{ complaint.confidence_level }})
+                      {% else %}
+                        Confidence: {{ complaint.confidence_level or 'Uncertain' }}
+                      {% endif %}
+                    </span>
+                  </div>
+                </div>
+
+                {% if complaint.priority_reason %}
+                  <div style="background:rgba(10,20,40,0.72);padding:10px 12px;border-radius:10px;border:1px solid var(--border-subtle);margin-bottom:12px;">
+                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Priority Justification</div>
+                    <div style="font-size:0.84rem;color:#e2e8f0;margin-top:2px;">{{ complaint.priority_reason }}</div>
+                  </div>
+                {% endif %}
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                  <div style="background:rgba(10,20,40,0.72);padding:11px;border-radius:10px;border:1px solid var(--border-subtle);">
+                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">AI Category</div>
+                    <div style="font-weight:700;color:#fff;margin-top:2px;">{{ complaint.ai_category }}</div>
+                  </div>
+                  <div style="background:rgba(10,20,40,0.72);padding:11px;border-radius:10px;border:1px solid var(--border-subtle);">
+                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Classification Status</div>
+                    <div style="font-weight:700;color:{{ '#fb7185' if 'Uncertain' in (complaint.classification_status or '') else '#34d399' }};margin-top:2px;font-size:0.84rem;">
+                      {{ complaint.classification_status or 'Confirmed by User' }}
+                    </div>
+                  </div>
+                  <div style="background:rgba(10,20,40,0.72);padding:11px;border-radius:10px;border:1px solid var(--border-subtle);grid-column:1 / -1;">
+                    <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Recommended Dept</div>
+                    <div style="font-weight:700;color:var(--cyan-400);margin-top:2px;font-size:0.88rem;">{{ complaint.recommended_department }}</div>
+                  </div>
+                </div>
+
+                {% if complaint.extracted_intent %}
+                  <div style="margin-bottom:12px;">
+                    <div style="font-size:0.8rem;font-weight:700;color:#cbd5e1;margin-bottom:4px;">Extracted Citizen Intention</div>
+                    <p style="margin:0;font-size:0.86rem;color:#e2e8f0;">{{ complaint.extracted_intent }}</p>
+                  </div>
+                {% endif %}
+
+                {% if complaint.spelling_corrections %}
+                  <div style="margin-bottom:12px;">
+                    <div style="font-size:0.8rem;font-weight:700;color:#cbd5e1;margin-bottom:5px;">Spelling / Transliteration Corrections</div>
+                    <div class="correction-chips">
+                      {% for sc in complaint.spelling_corrections %}
+                        <span class="correction-chip"><span class="orig">{{ sc.original }}</span> → <span class="fixed">{{ sc.corrected }}</span></span>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+
+                <div style="margin-bottom:14px;">
+                  <div style="font-size:0.8rem;font-weight:700;color:#cbd5e1;margin-bottom:5px;">AI Reasoning</div>
+                  <p style="margin:0;font-size:0.88rem;color:var(--text-secondary);">{{ complaint.ai_reasoning }}</p>
+                </div>
+
+                {% if complaint.ai_next_steps %}
+                  <div>
+                    <div style="font-size:0.8rem;font-weight:700;color:#cbd5e1;margin-bottom:5px;">Suggested Next Steps</div>
+                    <ul style="margin:0;padding-left:18px;color:var(--text-secondary);font-size:0.86rem;display:grid;gap:5px;">
+                      {% for step in complaint.ai_next_steps %}
+                        <li>{{ step }}</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+                {% else %}
+                  <div style="font-size:0.84rem;color:var(--amber-400);background:rgba(245,158,11,0.1);padding:10px 12px;border-radius:8px;border:1px solid rgba(245,158,11,0.3);">
+                    No definitive solution was generated because classification confidence was Uncertain/Low. Submitted for manual administrator triage.
+                  </div>
+                {% endif %}
+              </div>
+
+              {% if complaint.image_url %}
+                <div class="card">
+                  <div class="card-header">
+                    <h3 class="card-title">Uploaded Evidence Photo</h3>
+                  </div>
+                  <img src="{{ complaint.image_url }}" alt="Complaint evidence photo" style="border-radius:12px;max-height:320px;width:100%;object-fit:cover;border:1px solid var(--border-subtle);" />
+                </div>
+              {% endif %}
+
+              {% if complaint.linked_duplicates %}
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h3 class="card-title">Linked Duplicate Reports ({{ complaint.linked_duplicates|length }})</h3>
+                      <p class="card-subtitle">Total reports for this issue: {{ complaint.report_count }} (Main + {{ complaint.linked_duplicates|length }} duplicate{{ '' if complaint.linked_duplicates|length == 1 else 's' }})</p>
+                    </div>
+                    <span class="badge badge-high">{{ complaint.report_count }} Total Reports</span>
+                  </div>
+                  <div style="display:grid;gap:10px;">
+                    {% for dup in complaint.linked_duplicates %}
+                      <div style="background:rgba(10,20,40,0.72);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+                          <a href="{{ url_for('tracking', code=dup.complaint_code) }}" class="mono" style="font-weight:700;color:var(--cyan-400);">{{ dup.complaint_code }}</a>
+                          <div style="display:flex;gap:6px;align-items:center;">
+                            <span class="badge badge-assigned" style="font-size:0.68rem;">{{ dup.detected_language }}</span>
+                            {% if dup.duplicate_similarity_percent %}
+                              <span class="badge badge-submitted" style="font-size:0.68rem;">{{ dup.duplicate_similarity_percent }}% match</span>
+                            {% endif %}
+                          </div>
+                        </div>
+                        <div style="font-size:0.86rem;font-weight:600;color:#fff;margin-bottom:3px;">{{ dup.title }}</div>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);">{{ dup.original_description }}</div>
+                        <div style="font-size:0.74rem;color:var(--text-muted);margin-top:5px;">{{ ('Reported by ' ~ dup.reporter_name ~ ' • ') if (user and user.role == 'admin') else 'Linked Citizen Report • ' }}{{ dup.location }} • {{ dup.created_at }} UTC</div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title" data-i18n="resolution_notes">Administrator Resolution Notes</h3>
+                </div>
+                <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">
+                  {{ complaint.resolution_notes if complaint.resolution_notes else 'No administrator resolution notes recorded yet.' }}
+                </p>
+                {% if complaint.resolved_at %}
+                  <div style="margin-top:8px;font-size:0.8rem;color:var(--emerald-400);font-weight:600;">
+                    Resolved On: <span class="mono">{{ complaint.resolved_at }} UTC</span>
+                  </div>
+                {% endif %}
+                {% if complaint.resolution_evidence_url %}
+                  <div style="margin-top:12px;">
+                    <div style="font-size:0.76rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;margin-bottom:6px;">Completion Evidence</div>
+                    <a href="{{ complaint.resolution_evidence_url }}" target="_blank">
+                      <img src="{{ complaint.resolution_evidence_url }}" alt="Resolution completion evidence" style="max-height:180px;border-radius:10px;border:1px solid var(--border-subtle);" />
+                    </a>
+                  </div>
+                {% endif %}
+                <div style="margin-top:10px;font-size:0.76rem;color:var(--text-muted);">
+                  Note: Department assignment is simulated locally inside FIXFLOW AI; no external government systems are connected.
+                </div>
+              </div>
+
+              <!-- Verification Transparency, Evidence Submission & Rejection Appeal -->
+              <div class="card" id="verificationSection">
+                <div class="card-header">
+                  <div>
+                    <h3 class="card-title">Verification &amp; Supporting Evidence</h3>
+                    <p class="card-subtitle">Status: <strong>{{ complaint.verification_status }}</strong>. Photographs are always optional; you can add photos or correct your description/location whenever requested.</p>
+                  </div>
+                  <span class="badge badge-ver-{{ complaint.verification_status|lower|replace(' ', '-') }}">{{ complaint.verification_status }}</span>
+                </div>
+
+                {% if complaint.evidence_items %}
+                  <div style="margin-bottom:14px;">
+                    <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Submitted Evidence History</div>
+                    <div class="evidence-grid">
+                      {% for ev in complaint.evidence_items %}
+                        <div class="evidence-item-card">
+                          {% if ev.image_url %}
+                            <a href="{{ ev.image_url }}" target="_blank">
+                              <img src="{{ ev.image_url }}" alt="Evidence photo" />
+                            </a>
+                          {% endif %}
+                          <div style="font-size:0.8rem;color:#e2e8f0;">{{ ev.note or 'Evidence / correction submitted' }}</div>
+                          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">{{ ev.created_at }} UTC</div>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if current_user and current_user.id == complaint.user_id %}
+                  {% if complaint.verification_status == 'Rejected' %}
+                    <form id="citizenAppealForm" data-code="{{ complaint.complaint_code }}" enctype="multipart/form-data" style="background:rgba(10,20,40,0.7);padding:14px;border-radius:12px;border:1px solid rgba(244,63,94,0.3);">
+                      <h4 style="margin:0 0 8px;color:#fecdd3;">Appeal Rejected Complaint</h4>
+                      <div class="form-group">
+                        <label class="form-label" for="appealReasonInput">Explain why this complaint is genuine / provide clarified details</label>
+                        <textarea id="appealReasonInput" name="appeal_reason" class="form-textarea" style="min-height:80px;" placeholder="Explain landmark details or why the initial rejection should be reconsidered..." required></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="appealImageInput">Optional Supporting Photograph</label>
+                        <input id="appealImageInput" name="image" type="file" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+                      </div>
+                      <button id="submitAppealBtn" type="submit" class="btn btn-primary btn-sm">Submit Appeal for Human Review</button>
+                    </form>
+                  {% else %}
+                    <form id="citizenEvidenceForm" data-code="{{ complaint.complaint_code }}" enctype="multipart/form-data" style="background:rgba(10,20,40,0.65);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+                      <h4 style="margin:0 0 8px;font-size:0.95rem;">Add Optional Evidence or Correct Details</h4>
+                      <div class="form-group">
+                        <label class="form-label" for="evidenceDescInput">Update / Correct Description (optional)</label>
+                        <textarea id="evidenceDescInput" name="corrected_description" class="form-textarea" style="min-height:70px;" placeholder="Update problem description if clarification was requested..."></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="evidenceLocInput">Update / Correct Location or Landmark (optional)</label>
+                        <input id="evidenceLocInput" name="corrected_location" type="text" class="form-control" placeholder="e.g., Near Jubilee Hills Checkpost, Hyderabad" />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="evidenceNoteInput">Note for Reviewer (optional)</label>
+                        <input id="evidenceNoteInput" name="note" type="text" class="form-control" placeholder="Additional context..." />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label" for="evidenceImageInput">Additional Photograph (Optional)</label>
+                        <input id="evidenceImageInput" name="image" type="file" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+                      </div>
+                      <button id="submitEvidenceBtn" type="submit" class="btn btn-secondary btn-sm">Submit Evidence / Updates</button>
+                    </form>
+                  {% endif %}
+                {% endif %}
+              </div>
+
+              <!-- Citizen Feedback & Resolution Rating -->
+              {% if complaint.status == 'Resolved' or complaint.feedback %}
+                <div class="card" id="feedbackSection">
+                  <div class="card-header">
+                    <div>
+                      <h3 class="card-title">Citizen Feedback &amp; Resolution Rating</h3>
+                      <p class="card-subtitle">Rate how effectively this civic issue was resolved.</p>
+                    </div>
+                    {% if complaint.feedback %}
+                      <span class="badge badge-resolved">Rated {{ complaint.feedback.rating }}/5 ★</span>
+                    {% endif %}
+                  </div>
+
+                  {% if complaint.feedback %}
+                    <div style="background:rgba(10,20,40,0.72);padding:14px;border-radius:12px;border:1px solid var(--border-subtle);">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                        <div class="stars-static" aria-label="{{ complaint.feedback.rating }} out of 5 stars">
+                          {% for i in range(1, 6) %}
+                            <span class="{{ '' if i <= complaint.feedback.rating else 'empty' }}">★</span>
+                          {% endfor %}
+                          <span style="margin-left:6px;font-size:0.86rem;font-weight:700;color:#fff;">{{ complaint.feedback.rating }} / 5</span>
+                        </div>
+                        {% if complaint.feedback.problem_still_exists %}
+                          <span class="badge badge-critical">Problem Still Exists Flagged</span>
+                        {% endif %}
+                      </div>
+                      <p style="margin:0 0 6px;font-size:0.88rem;color:#e2e8f0;">
+                        {{ complaint.feedback.feedback_text if complaint.feedback.feedback_text else 'No written comment provided.' }}
+                      </p>
+                      <div style="font-size:0.75rem;color:var(--text-muted);">
+                        Submitted by {{ complaint.feedback.citizen_name }} • {{ complaint.feedback.created_at }} UTC
+                      </div>
+                    </div>
+                  {% elif user and user.id == complaint.user_id %}
+                    <form id="citizenFeedbackForm" data-code="{{ complaint.complaint_code }}">
+                      <input type="hidden" id="feedbackRatingInput" value="0" />
+                      <div class="form-group">
+                        <label class="form-label">Select Star Rating (1 to 5 Stars)</label>
+                        <div class="star-rating" role="radiogroup" aria-label="Resolution rating">
+                          {% for i in range(1, 6) %}
+                            <button type="button" class="star-btn" data-rating="{{ i }}" aria-label="{{ i }} Star">★</button>
+                          {% endfor %}
+                          <span id="ratingLabelText" style="font-size:0.84rem;color:var(--text-secondary);margin-left:6px;">Select rating</span>
+                        </div>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label" for="feedbackTextInput">Written Feedback</label>
+                        <textarea id="feedbackTextInput" class="form-textarea" style="min-height:85px;" maxlength="1000" placeholder="Share your experience with the repair quality and timeliness..."></textarea>
+                      </div>
+
+                      <div class="form-group" style="background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.28);border-radius:10px;padding:11px 13px;">
+                        <label class="confirm-check-label">
+                          <input type="checkbox" id="stillExistsCheck" />
+                          <span>
+                            <strong>Problem Still Exists</strong> — Check this if the issue was marked Resolved but has not actually been fixed. An administrator will be notified to review and reopen your complaint.
+                          </span>
+                        </label>
+                      </div>
+
+                      <button type="submit" id="submitFeedbackBtn" class="btn btn-primary" style="width:100%;">Submit Rating &amp; Feedback</button>
+                    </form>
+                  {% else %}
+                    <div style="font-size:0.86rem;color:var(--text-secondary);background:rgba(10,20,40,0.6);padding:12px;border-radius:10px;border:1px solid var(--border-subtle);">
+                      {% if user %}
+                        Only the citizen who originally submitted this complaint can rate its resolution.
+                      {% else %}
+                        Please <a href="{{ url_for('login') }}">sign in</a> with the complaint owner's account to submit feedback and rating.
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Right: Timeline History -->
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title" data-i18n="status_history">Status &amp; Audit History</h3>
+              </div>
+              <div class="timeline">
+                {% for item in complaint.history %}
+                  <div class="timeline-item">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                      <span class="badge badge-{{ item.status|lower|replace(' ', '-') }}">{{ item.status }}</span>
+                      <span class="mono" style="font-size:0.74rem;color:var(--text-muted);">{{ item.created_at }} UTC</span>
+                    </div>
+                    <div style="font-size:0.86rem;color:#fff;font-weight:600;margin-bottom:4px;">{{ item.department }}</div>
+                    <p style="margin:0 0 6px;font-size:0.85rem;color:var(--text-secondary);">{{ item.note }}</p>
+                    <div style="font-size:0.74rem;color:var(--text-muted);">Updated by: {{ item.updated_by_name }} ({{ item.updated_by_role }})</div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
